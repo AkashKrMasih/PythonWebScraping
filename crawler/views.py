@@ -13,7 +13,7 @@ def crawl_start(request):
     """
     GET/POST /crawl/
     Query or JSON body: url (required), max_depth, max_pages
-  performs crawl synchronously and returns job summary.
+    Performs crawl synchronously and returns job summary.
     """
     if request.method == "POST":
         try:

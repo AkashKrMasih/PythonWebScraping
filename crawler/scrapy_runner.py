@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import deque
 from urllib.parse import urlparse
 
 import scrapy
@@ -14,15 +13,15 @@ from .models import CrawlJob
 from .storage import count_job_stats, save_page_and_links
 
 
-class _LinkCrawlSpider(scrapy.Spider):
+class LinkCrawlSpider(scrapy.Spider):
     name = "link_crawl"
+
     custom_settings = {
         "LOG_LEVEL": "INFO",
         "ROBOTSTXT_OBEY": True,
         "CONCURRENT_REQUESTS": 4,
         "DOWNLOAD_TIMEOUT": getattr(settings, "CRAWLER_REQUEST_TIMEOUT", 15),
         "USER_AGENT": getattr(settings, "CRAWLER_USER_AGENT", "WebCrawlerBot/1.0"),
-        "ITEM_PIPELINES": {},
     }
 
     def __init__(
@@ -40,38 +39,36 @@ class _LinkCrawlSpider(scrapy.Spider):
         self.max_depth = max_depth
         self.max_pages = max_pages
         self._allowed_netloc = urlparse(seed_url).netloc
-        self._queue: deque[tuple[str, str, int]] = deque()
-        self._visited: set[str] = set()
+        self._seen_urls: set[str] = set()
         self._pages_done = 0
 
     def start_requests(self):
-        self._enqueue(self.seed_url, "", 0)
-        yield from self._next_requests()
+        yield scrapy.Request(
+            self.seed_url,
+            callback=self.parse,
+            errback=self.errback,
+            meta={"parent_url": "", "depth": 0},
+            dont_filter=True,
+        )
 
-    def _enqueue(self, url: str, parent: str, depth: int) -> None:
-        if url in self._visited:
-            return
+    def _should_follow(self, url: str, depth: int) -> bool:
+        if url in self._seen_urls:
+            return False
         if depth > self.max_depth:
-            return
+            return False
         if urlparse(url).netloc != self._allowed_netloc:
-            return
-        self._visited.add(url)
-        self._queue.append((url, parent, depth))
+            return False
+        if self._pages_done >= self.max_pages:
+            return False
+        self._seen_urls.add(url)
+        return True
 
-    def _next_requests(self):
-        while self._queue and self._pages_done < self.max_pages:
-            url, parent, depth = self._queue.popleft()
-            yield scrapy.Request(
-                url,
-                callback=self.parse,
-                errback=self.errback,
-                cb_kwargs={"parent_url": parent, "depth": depth},
-                dont_filter=True,
-            )
-
-    def parse(self, response, parent_url: str, depth: int):
+    def parse(self, response):
         self._pages_done += 1
         job = CrawlJob.objects.get(pk=self.job_id)
+        depth = response.meta["depth"]
+        parent_url = response.meta.get("parent_url", "")
+
         links = extract_links(response.url, response.text)
         title = extract_title(response.text)
         save_page_and_links(
@@ -83,24 +80,35 @@ class _LinkCrawlSpider(scrapy.Spider):
             title=title,
             links=links,
         )
-        if depth < self.max_depth:
-            for link in links:
-                self._enqueue(link.url, response.url, depth + 1)
-        yield from self._next_requests()
+
+        if self._pages_done >= self.max_pages or depth >= self.max_depth:
+            return
+
+        for link in links:
+            if self._should_follow(link.url, depth + 1):
+                yield scrapy.Request(
+                    link.url,
+                    callback=self.parse,
+                    errback=self.errback,
+                    meta={"parent_url": response.url, "depth": depth + 1},
+                    dont_filter=True,
+                )
 
     def errback(self, failure):
+        if self._pages_done >= self.max_pages:
+            return
         request = failure.request
+        self._pages_done += 1
         job = CrawlJob.objects.get(pk=self.job_id)
         save_page_and_links(
             job=job,
             url=request.url,
-            parent_url=request.cb_kwargs.get("parent_url", ""),
-            depth=request.cb_kwargs.get("depth", 0),
+            parent_url=request.meta.get("parent_url", ""),
+            depth=request.meta.get("depth", 0),
             http_status=None,
             title="",
             links=[],
         )
-        yield from self._next_requests()
 
 
 def run_scrapy_crawl(
@@ -115,7 +123,7 @@ def run_scrapy_crawl(
 
     process = CrawlerProcess()
     process.crawl(
-        _LinkCrawlSpider,
+        LinkCrawlSpider,
         job_id=job.pk,
         seed_url=job.seed_url,
         max_depth=depth,
