@@ -6,6 +6,8 @@ Crawls pages from a seed URL, extracts every link on each page with **BeautifulS
 
 ```bash
 cd /home/local/webcrawler
+python3 -m venv .venv
+source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 manage.py migrate
 python3 manage.py createsuperuser   # optional, for /admin/
