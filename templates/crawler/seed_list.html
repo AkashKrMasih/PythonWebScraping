@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Seed URLs · Web Crawler{% endblock %}
+
+{% block content %}
+<div class="card card-wide">
+  <div class="topbar">
+    <h1 style="margin:0">Seed URLs</h1>
+    <form method="post" action="{% url 'logout' %}" style="margin:0">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary">Log out</button>
+    </form>
+  </div>
+  {% include "crawler/_nav.html" with active="seeds" %}
+  <p class="subtitle" style="margin-bottom:1rem">
+    All crawl jobs ({{ paginator.count }} total)
+    {% if paginator.num_pages > 1 %}
+    — page {{ page_obj.number }} of {{ paginator.num_pages }}
+    {% endif %}
+  </p>
+
+  {% if page_obj.object_list %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Seed URL</th>
+          <th>Status</th>
+          <th>Pages</th>
+          <th>Links</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in page_obj %}
+        <tr>
+          <td>{{ job.pk }}</td>
+          <td class="cell-url"><a href="{{ job.seed_url }}" target="_blank" rel="noopener noreferrer">{{ job.seed_url }}</a></td>
+          <td><span class="badge badge-{{ job.status }}">{{ job.get_status_display }}</span></td>
+          <td>{{ job.pages_crawled }}</td>
+          <td>{{ job.links_discovered }}</td>
+          <td>{{ job.created_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <nav class="pagination" aria-label="Seed URL pages">
+    {% if page_obj.has_previous %}
+    <a class="page-link" href="?page=1">First</a>
+    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+    {% else %}
+    <span class="page-link disabled">First</span>
+    <span class="page-link disabled">Previous</span>
+    {% endif %}
+
+    <span class="page-status">
+      Page {{ page_obj.number }} of {{ paginator.num_pages }}
+    </span>
+
+    {% if page_obj.has_next %}
+    <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+    <a class="page-link" href="?page={{ paginator.num_pages }}">Last</a>
+    {% else %}
+    <span class="page-link disabled">Next</span>
+    <span class="page-link disabled">Last</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <p class="empty-state">No crawl jobs yet. <a href="{% url 'dashboard' %}">Start your first crawl</a>.</p>
+  {% endif %}
+</div>
+{% endblock %}

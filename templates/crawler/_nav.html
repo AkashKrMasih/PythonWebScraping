@@ -1,0 +1,4 @@
+<nav class="nav">
+  <a href="{% url 'dashboard' %}" class="nav-link{% if active == 'dashboard' %} nav-link-active{% endif %}">New crawl</a>
+  <a href="{% url 'seed_list' %}" class="nav-link{% if active == 'seeds' %} nav-link-active{% endif %}">Seed URLs</a>
+</nav>

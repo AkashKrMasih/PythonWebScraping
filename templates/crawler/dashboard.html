@@ -11,6 +11,7 @@
       <button type="submit" class="btn btn-secondary">Log out</button>
     </form>
   </div>
+  {% include "crawler/_nav.html" with active="dashboard" %}
   <p class="subtitle">Enter a seed URL to crawl. Links are extracted from each page and saved to the database.</p>
 
   {% if messages %}

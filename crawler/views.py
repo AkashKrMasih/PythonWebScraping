@@ -1,6 +1,8 @@
 import json
 
+from django.conf import settings
 from django.contrib import messages
+from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -76,6 +78,38 @@ def dashboard_view(request):
             "form_url": form_url,
             "form_max_depth": form_max_depth,
             "form_max_pages": form_max_pages,
+        },
+    )
+
+
+@login_required
+@require_GET
+def seed_list_view(request):
+    per_page = getattr(settings, "CRAWLER_JOBS_PER_PAGE", 15)
+    queryset = CrawlJob.objects.all().only(
+        "pk",
+        "seed_url",
+        "status",
+        "pages_crawled",
+        "links_discovered",
+        "created_at",
+        "finished_at",
+    )
+    paginator = Paginator(queryset, per_page)
+    page_number = request.GET.get("page", 1)
+    try:
+        page_obj = paginator.page(page_number)
+    except PageNotAnInteger:
+        page_obj = paginator.page(1)
+    except EmptyPage:
+        page_obj = paginator.page(paginator.num_pages)
+
+    return render(
+        request,
+        "crawler/seed_list.html",
+        {
+            "page_obj": page_obj,
+            "paginator": paginator,
         },
     )
 

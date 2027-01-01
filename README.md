@@ -38,6 +38,7 @@ python3 manage.py runserver
 |------|-----|
 | Login | `/` or `/login/` |
 | Crawl dashboard | `/dashboard/` (requires session login) |
+| Seed URL list | `/seeds/` (paginated, 15 per page) |
 
 ### JSON API (session login required)
 

@@ -30,6 +30,9 @@
       margin: 0 auto;
       padding: 2.5rem 1.25rem;
     }
+    .wrap:has(.card-wide) {
+      max-width: 960px;
+    }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -119,6 +122,95 @@
     }
     .result dt { color: var(--muted); margin-top: 0.5rem; }
     .result dd { margin: 0.15rem 0 0; word-break: break-all; }
+    .nav {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      padding: 0.35rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--border);
+    }
+    .nav-link:hover { color: var(--text); border-color: var(--accent); }
+    .nav-link-active {
+      color: #fff;
+      background: rgba(61, 139, 253, 0.2);
+      border-color: var(--accent);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 0 -0.25rem;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .data-table th,
+    .data-table td {
+      padding: 0.65rem 0.5rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .data-table th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    .cell-url { max-width: 360px; word-break: break-all; }
+    .cell-url a { color: var(--accent); }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      text-transform: capitalize;
+    }
+    .badge-completed { background: rgba(127, 217, 154, 0.15); color: var(--success); }
+    .badge-running { background: rgba(61, 139, 253, 0.2); color: var(--accent); }
+    .badge-pending { background: rgba(139, 156, 179, 0.15); color: var(--muted); }
+    .badge-failed { background: rgba(240, 113, 120, 0.15); color: var(--danger); }
+    .pagination {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+    .page-link {
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.85rem;
+    }
+    .page-link:hover:not(.disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .page-link.disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .page-status {
+      padding: 0.4rem 0.75rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .empty-state { color: var(--muted); }
+    .empty-state a { color: var(--accent); }
   </style>
 </head>
 <body>
