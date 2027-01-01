@@ -1,21 +1,94 @@
 import json
 
+from django.contrib import messages
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
-from django.views.decorators.http import require_GET, require_http_methods
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from .auth import is_authenticated, login_required, login_user, logout_user, verify_login
 from .models import CrawlJob, CrawledPage, DiscoveredLink
 from .scrapy_runner import run_scrapy_crawl
 
 
 @require_http_methods(["GET", "POST"])
+def login_view(request):
+    if is_authenticated(request):
+        return redirect("dashboard")
+
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
+        if verify_login(username, password):
+            login_user(request)
+            return redirect("dashboard")
+        messages.error(request, "Invalid username or password.")
+
+    return render(request, "crawler/login.html")
+
+
+@require_POST
+def logout_view(request):
+    logout_user(request)
+    messages.success(request, "You have been logged out.")
+    return redirect("login")
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def dashboard_view(request):
+    job = None
+    form_url = ""
+    form_max_depth = "2"
+    form_max_pages = "200"
+
+    if request.method == "POST":
+        form_url = request.POST.get("url", "").strip()
+        form_max_depth = request.POST.get("max_depth", "2")
+        form_max_pages = request.POST.get("max_pages", "200")
+
+        if not form_url:
+            messages.error(request, "Please enter a URL.")
+        else:
+            try:
+                max_depth_int = int(form_max_depth)
+                max_pages_int = int(form_max_pages)
+            except ValueError:
+                messages.error(request, "Max depth and max pages must be numbers.")
+            else:
+                job = CrawlJob.objects.create(
+                    seed_url=form_url,
+                    max_depth=max_depth_int,
+                    max_pages=max_pages_int,
+                )
+                try:
+                    run_scrapy_crawl(job)
+                    job.refresh_from_db()
+                    messages.success(request, "Crawl finished.")
+                except Exception as exc:
+                    job.refresh_from_db()
+                    messages.error(request, f"Crawl failed: {exc}")
+
+    return render(
+        request,
+        "crawler/dashboard.html",
+        {
+            "job": job,
+            "form_url": form_url,
+            "form_max_depth": form_max_depth,
+            "form_max_pages": form_max_pages,
+        },
+    )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
 def crawl_start(request):
     """
     GET/POST /crawl/
     Query or JSON body: url (required), max_depth, max_pages
-    Performs crawl synchronously and returns job summary.
     """
-    if request.method == "POST":
+    content_type = getattr(request, "content_type", "") or ""
+    if request.method == "POST" and content_type.startswith("application/json"):
         try:
             body = json.loads(request.body.decode() or "{}")
         except json.JSONDecodeError:
@@ -65,12 +138,14 @@ def crawl_start(request):
     return JsonResponse(_job_payload(job))
 
 
+@login_required
 @require_GET
 def crawl_status(request, job_id: int):
     job = get_object_or_404(CrawlJob, pk=job_id)
     return JsonResponse(_job_payload(job))
 
 
+@login_required
 @require_GET
 def crawl_pages(request, job_id: int):
     job = get_object_or_404(CrawlJob, pk=job_id)
@@ -80,6 +155,7 @@ def crawl_pages(request, job_id: int):
     return JsonResponse({"job_id": job_id, "pages": list(pages)})
 
 
+@login_required
 @require_GET
 def crawl_links(request, job_id: int):
     job = get_object_or_404(CrawlJob, pk=job_id)

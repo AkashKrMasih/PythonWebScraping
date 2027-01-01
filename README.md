@@ -9,9 +9,24 @@ cd /home/local/webcrawler
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
+cp login_credentials.example.json login_credentials.json   # edit username/password
 python3 manage.py migrate
-python3 manage.py createsuperuser   # optional, for /admin/
 ```
+
+## Login
+
+Credentials are read from **`login_credentials.json`** in the project root:
+
+```json
+{
+  "username": "admin",
+  "password": "changeme"
+}
+```
+
+Start the server and open **http://127.0.0.1:8000/** — sign in, then use the dashboard to enter a seed URL and run a crawl.
+
+There is **no Django admin**; the UI is custom HTML only.
 
 ## Run Django
 
@@ -19,7 +34,14 @@ python3 manage.py createsuperuser   # optional, for /admin/
 python3 manage.py runserver
 ```
 
-### HTTP API
+| Page | URL |
+|------|-----|
+| Login | `/` or `/login/` |
+| Crawl dashboard | `/dashboard/` (requires session login) |
+
+### JSON API (session login required)
+
+Log in via the browser first, then use the same session cookie for API calls.
 
 | Endpoint | Description |
 |----------|-------------|
@@ -28,22 +50,12 @@ python3 manage.py runserver
 | `GET /crawl/<job_id>/pages/` | Crawled pages |
 | `GET /crawl/<job_id>/links/` | All discovered URLs |
 
-POST body example:
-
-```json
-{"url": "https://example.com", "max_depth": 2, "max_pages": 50}
-```
-
 ## Cron / manual script
+
+The CLI script does not use web login; it talks to the database directly.
 
 ```bash
 python3 scripts/run_crawler.py --url https://example.com --max-depth 2 --max-pages 200
-```
-
-Crontab example:
-
-```cron
-0 2 * * * cd /home/local/webcrawler && /usr/bin/python3 scripts/run_crawler.py --url https://example.com >> /tmp/webcrawler.log 2>&1
 ```
 
 ## Data model
